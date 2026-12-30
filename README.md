@@ -51,8 +51,8 @@ Panaderia_La_NuevaIdeal/
 ├── firebase.json      # Configuración de Hosting y cabeceras HTTP
 ├── .firebaserc        # Proyecto vinculado (weblanuevaideal)
 └── package.json       # Dependencia de Firebase (^12.18.0)
+```
 
----
 # Panadería La Nueva Ideal — E-Commerce Web Platform
 
 Comprehensive web application for **Panadería La Nueva Ideal** (Aguascalientes, Mexico), combining an online store connected to **Firebase**, a promotional **landing page**, user authentication with profile and admin panels, a shopping cart with server-side quote calculation via a **FastAPI** backend, an electronic wallet, and simulated **CFDI** invoicing.
