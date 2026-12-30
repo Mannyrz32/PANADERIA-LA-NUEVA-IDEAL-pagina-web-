@@ -51,3 +51,58 @@ Panaderia_La_NuevaIdeal/
 ├── firebase.json      # Configuración de Hosting y cabeceras HTTP
 ├── .firebaserc        # Proyecto vinculado (weblanuevaideal)
 └── package.json       # Dependencia de Firebase (^12.18.0)
+
+---
+# Panadería La Nueva Ideal — E-Commerce Web Platform
+
+Comprehensive web application for **Panadería La Nueva Ideal** (Aguascalientes, Mexico), combining an online store connected to **Firebase**, a promotional **landing page**, user authentication with profile and admin panels, a shopping cart with server-side quote calculation via a **FastAPI** backend, an electronic wallet, and simulated **CFDI** invoicing.
+
+---
+
+## Key Features
+
+- **Dynamic Catalog with Firebase:** Separate sections for **Breads** (*Panes*) and **Coffees** (*Cafés*) loaded dynamically from Firebase (`firebase` v12.18.0), along with a services section (special events, custom orders, specialty coffee, and home delivery).
+- **Authentication & Account Management (`auth.js`):**
+  - Integrated modal with tabs for **Sign In**, **Sign Up**, and **Password Recovery** via email.
+  - Real-time validation for strong passwords (minimum 8 characters, 1 uppercase letter, 1 number, and 1 special character).
+  - Welcome screen and conditional access to the **Admin Panel** (`views/admin.html`) and **My Profile & History** (`views/user.html`).
+- **Shopping Cart & Checkout:**
+  - Interactive table with quantity controls, total item count, quick clear, and quote calculation from the server (**FastAPI**).
+  - **Supported payment methods:** Electronic wallet (with real balance lookup), QR payment (pending), bank deposit/transfer (pending), and check on delivery.
+  - **Donations Module:** Integrated footer option to add a voluntary donation to the *"Pan para Todos"* foundation.
+- **Invoicing & Receipts:**
+  - Optional tax details form (**Individual or Legal Entity**, RFC, Tax Regime 601/605/626, and Postal Code).
+  - Preview generation for **CFDI Invoice** (with simulated digital seal, 16% VAT breakdown, and QR code) and **Purchase Receipt** with order status.
+- **Promotional Landing Page (`landing.html`):** Standalone high-impact page featuring a hero section, bakery benefits (tradition, express delivery, easy payments), and a featured *conchas* offer.
+- **Compliance & Policies:** Cookie banner and dedicated informational pages for Terms & Conditions, Privacy Notice, Return Policy, Cancellation Policy, and Cookie Policy (`views/`).
+- **Firebase Hosting Deployment:** Project configured in `.firebaserc` (`weblanuevaideal`) with `Cache-Control: no-cache, no-store, must-revalidate` headers on `.js`, `.css`, and `.html` files.
+
+---
+
+## Architecture & Technologies
+
+| Layer | Technologies / Files |
+| :--- | :--- |
+| **Frontend** | HTML5, CSS3, JavaScript (ES Modules) |
+| **Cloud Services** | Firebase (`^12.18.0`), Firebase Hosting (`weblanuevaideal`) |
+| **Backend / CRM** | FastAPI (`crm-backend/`) for cart quoting and electronic wallet |
+| **Views** | `index.html`, `landing.html`, `404.html`, `views/admin.html`, `views/user.html` |
+
+---
+
+## Repository Structure
+
+```text
+Panaderia_La_NuevaIdeal/
+├── crm-backend/       # Backend services (FastAPI) for quoting and wallet
+├── css/               # Stylesheets (styles.css)
+├── data/              # Local data files
+├── images/            # Logos, icons, and product photographs
+├── js/                # Modular logic (auth.js, script.js)
+├── views/             # Secondary views (admin, user, and legal policies)
+├── index.html         # Main store, auth modals, and checkout
+├── landing.html       # Promotional landing page
+├── 404.html           # Firebase Hosting 404 error page
+├── firebase.json      # Hosting configuration and HTTP headers
+├── .firebaserc        # Linked Firebase project (weblanuevaideal)
+└── package.json       # Firebase dependency (^12.18.0)
