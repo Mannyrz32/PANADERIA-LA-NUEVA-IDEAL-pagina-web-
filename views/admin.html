@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard CRM, SCM y ERP - La Nueva Ideal</title>
+    <link rel="stylesheet" href="../css/styles.css?v=1.4">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .form-group textarea, .form-group select, .form-group input { padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-family: inherit; width: 100%; box-sizing: border-box; }
+        .detalle-card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #eee; }
+        .scm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .checklist-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #555; }
+        .checklist-item.done { color: #16a085; font-weight: bold; }
+        .table-container { width: 100%; background-color: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); box-sizing: border-box; overflow-x: auto; }
+        .crm-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .crm-table th, .crm-table td { padding: 15px 20px; text-align: left; border-bottom: 1px solid #eee; vertical-align: middle; }
+        .crm-table th { background-color: #f8f9fa; color: #555; font-weight: bold; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.5px; }
+        .crm-table tbody tr:last-child td { border-bottom: none; }
+        [hidden] { display: none !important; }
+        /* ERP · compatible con la hoja de estilos existente de La Nueva Ideal */
+        .erp-head { display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap; margin-bottom:22px; }
+        .erp-head h2 { margin:0; color:#4F231C; }
+        .erp-subtitle { margin:5px 0 0; color:#718096; font-size:.92rem; }
+        .erp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:16px; margin-bottom:20px; }
+        .erp-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:18px; }
+        .erp-card { background:#fff; border:1px solid #e8ecef; box-shadow:0 4px 18px rgba(26,36,50,.035); border-radius:12px; padding:20px; min-width:0; }
+        .erp-card h3 { color:#4F231C; font-size:1rem; margin:0 0 14px; }
+        .erp-kpi-label { margin:0; color:#68758b; font-size:.86rem; font-weight:600; }
+        .erp-kpi-number { margin:8px 0 0; font-size:1.9rem; font-weight:800; color:#22354a; }
+        .erp-btn { background:#007b61; color:white; border:0; border-radius:8px; padding:10px 16px; font-size:.91rem; font-weight:650; cursor:pointer; }
+        .erp-btn:hover:not(:disabled) { background:#00614e; }
+        .erp-btn.secondary { background:#f4f6f8; color:#32415a; border:1px solid #dde4eb; }
+        .erp-btn.primary { background:#155eef; }
+        .erp-btn:disabled { opacity:.5; cursor:not-allowed; }
+        .erp-toolbar { display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+        .erp-input { border:1px solid #d7dfe8; border-radius:8px; padding:10px 12px; font:inherit; background:white; width:100%; box-sizing:border-box; }
+        .erp-label { display:block; font-weight:650; font-size:.87rem; color:#34445d; margin-bottom:7px; }
+        .erp-table-wrap { overflow-x:auto; }
+        .erp-table { width:100%; border-collapse:collapse; min-width:570px; }
+        .erp-table th,.erp-table td { padding:13px 10px; border-bottom:1px solid #edf0f4; text-align:left; }
+        .erp-table th { background:#f7f9fb; color:#536174; font-size:.82rem; }
+        .erp-table td { font-size:.9rem; }
+        .erp-table tbody tr:last-child td { border-bottom:0; }
+        .erp-status { display:inline-block; border-radius:7px; background:#dff7ec; color:#046347; padding:5px 9px; font-weight:650; font-size:.78rem; }
+        .erp-stepper { display:flex; margin-bottom:22px; gap:10px; }
+        .erp-step { flex:1; padding:11px 8px; border-bottom:3px solid #e4e9ef; color:#596579; font-weight:650; font-size:.88rem; text-align:center; }
+        .erp-step.active { border-color:#155eef; color:#155eef; }
+        .erp-step.done { border-color:#07916f; color:#07916f; }
+        .erp-step-content[hidden],.erp-view[hidden] { display:none!important; }
+        .erp-action-row { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:18px; }
+        .erp-item-name { font-weight:700; color:#28394d; }
+        .erp-empty { text-align:center; color:#8491a2; padding:25px; }
+        .erp-summary { max-width:340px; margin-left:auto; background:#f7f9fd; border-radius:10px; padding:18px; }
+        .erp-summary div { display:flex; justify-content:space-between; gap:12px; }
+        .erp-highlight { font-size:1.2rem; color:#155eef; font-weight:800; }
+        .erp-process { padding:44px 20px; text-align:center; }
+        .erp-spinner { width:54px; height:54px; border:5px solid #dfe9ff; border-top-color:#155eef; border-radius:50%; margin:0 auto 20px; animation:erp-spin .85s linear infinite; }
+        @keyframes erp-spin { to { transform:rotate(360deg) } }
+        .erp-checklist { display:grid; gap:10px; }
+        .erp-checklist .ok { color:#067c5b; }
+        .erp-checklist .pending { color:#7a8799; }
+        .erp-maturity { display:flex; justify-content:space-between; gap:8px; margin:16px 0 20px; }
+        .erp-maturity span { flex:1; font-size:.78rem; text-align:center; padding:9px 4px; border-top:3px solid #dce3ed; color:#596579; }
+        .erp-maturity .active { color:#078667; border-color:#078667; font-weight:800; }
+        .erp-role { border-top:4px solid #155eef; }
+        .erp-role ul { padding-left:21px; line-height:1.9; }
+        .erp-role.current { outline:2px solid #07916f; }
+        .erp-chart { height:245px; position:relative; }
+        .erp-chart canvas { width:100%!important; height:100%!important; }
+        body[data-rol="ventas"] #seccion-productos .icon-edit,
+        body[data-rol="ventas"] #seccion-productos .icon-delete,
+        body[data-rol="ventas"] #btn-abrir-modal-producto { display:none!important; }
+        @media(max-width:860px) { .erp-two {grid-template-columns:1fr;} .erp-step {font-size:.76rem;} }
+        @media(max-width:520px) { .erp-kpi-number {font-size:1.5rem;} .erp-card {padding:14px;} }
+
+        /* ===== Nuevo layout del panel de administración ===== */
+        body.dashboard-body.admin-redesign {
+            --admin-ink:#272a35; --admin-soft:#778091;
+            --admin-border:#e7eaf0; --admin-bg:#f5f6f9;
+            --admin-accent:#6a352c;
+            display:grid !important; grid-template-columns:254px minmax(0,1fr);
+            grid-template-rows:76px minmax(0,1fr);
+            min-height:100vh; margin:0; background:var(--admin-bg);
+            color:var(--admin-ink); font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+        }
+        body.admin-redesign[data-admin-module="crm"] { --admin-accent:#864331; --admin-accent-soft:#f8eee9; }
+        body.admin-redesign[data-admin-module="scm"] { --admin-accent:#007e6a; --admin-accent-soft:#e7f7f1; }
+        body.admin-redesign[data-admin-module="erp"] { --admin-accent:#3858ac; --admin-accent-soft:#ecf1ff; }
+        .admin-redesign .admin-appbar {
+            grid-column:1 / -1; grid-row:1; position:sticky !important;
+            inset:0 0 auto 0 !important; z-index:1050;
+            box-sizing:border-box; display:flex; align-items:center; gap:28px;
+            height:76px; min-height:76px; padding:0 28px !important;
+            background:#fff !important; border-bottom:1px solid var(--admin-border);
+            box-shadow:0 2px 8px rgba(33,39,52,.025); width:100% !important;
+        }
+        .admin-redesign .admin-brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--admin-ink); min-width:200px; }
+        .admin-redesign .admin-brand-logo { width:42px; height:42px; flex-shrink:0; border-radius:12px; background:#fbf4ec; display:grid; place-items:center; }
+        .admin-redesign .admin-brand-logo img { display:block; width:34px; height:34px; object-fit:contain; }
+        .admin-redesign .admin-brand strong { display:block; font-size:15px; line-height:1.25; font-weight:800; letter-spacing:-.025em; }
+        .admin-redesign .admin-brand small { display:block; font-size:11px; margin-top:3px; color:#626b78; font-weight:600; }
+        .admin-redesign .admin-module-tabs { display:flex; align-self:stretch; align-items:center; gap:5px; margin-inline:auto; }
+        .admin-redesign .admin-module-tab { display:flex; align-items:center; gap:9px; padding:12px 21px; border-radius:10px; text-decoration:none; color:#697184; font-size:14px; font-weight:800; white-space:nowrap; transition:background .15s,color .15s; border:1px solid transparent; }
+        .admin-redesign .admin-module-tab i { font-size:17px; }
+        .admin-redesign .admin-module-tab:hover { background:#f5f6fa; color:#363d4a; }
+        .admin-redesign .admin-module-tab.is-active { color:var(--admin-accent); background:var(--admin-accent-soft); border-color:color-mix(in srgb, var(--admin-accent) 13%, white); }
+        .admin-redesign .admin-top-tools { display:flex; align-items:center; gap:17px; }
+        .admin-redesign .admin-top-tools .search-bar { display:flex; align-items:center; gap:8px; width:min(250px,20vw); min-width:150px; height:38px; border-radius:10px; background:#f7f8fa; border:1px solid #edf0f4; padding:0 12px; box-sizing:border-box; margin:0; }
+        .admin-redesign .admin-top-tools .search-bar input { width:100%; min-width:0; background:transparent; border:0; outline:0; box-shadow:none; font-size:12px; }
+        .admin-redesign .admin-top-tools .user-profile { display:flex; align-items:center; gap:9px; color:#4f5665; font-size:12px; font-weight:700; white-space:nowrap; }
+        .admin-redesign .admin-top-tools .user-profile i { font-size:23px; color:#865a4e; }
+        .admin-redesign .sidebar.admin-sidebar {
+            grid-column:1; grid-row:2; position:sticky !important;
+            inset:76px auto auto 0 !important; height:calc(100vh - 76px) !important;
+            width:254px !important; box-sizing:border-box; min-width:0;
+            margin:0 !important; padding:24px 13px 22px !important;
+            overflow-y:auto; overflow-x:hidden;
+            background:#241f22 !important; color:#f7f6f7;
+            box-shadow:none !important; border-right:1px solid #3d3438;
+            display:flex; flex-direction:column;
+        }
+        .admin-redesign .admin-sidebar .sidebar-header { margin:0 8px 20px !important; padding:0 4px 19px !important; border-bottom:1px solid rgba(255,255,255,.11); display:block !important; background:transparent !important; text-align:left !important; }
+        .admin-redesign .admin-sidebar .sidebar-header h2 { margin:6px 0 6px; font-size:18px; color:#fff; line-height:1.3; font-weight:800; }
+        .admin-redesign .admin-sidebar .sidebar-header p { margin:0; line-height:1.45; font-size:12px; color:#a89fa5; }
+        .admin-redesign .admin-sidebar .module-eyebrow { color:#d6ac8c; font-size:10px; letter-spacing:.15em; font-weight:800; }
+        .admin-redesign .admin-sidebar .sidebar-menu { list-style:none; margin:0 !important; padding:0 !important; display:block; flex:1; }
+        .admin-redesign .admin-sidebar .sidebar-menu li { list-style:none; margin:3px 0; padding:0; }
+        .admin-redesign .admin-sidebar .sidebar-menu li.menu-divider { padding:17px 13px 7px !important; color:#9e979b !important; font-size:10px !important; letter-spacing:.1em; font-weight:800; text-transform:uppercase; }
+        .admin-redesign .admin-sidebar .sidebar-menu li a { display:flex; gap:12px; align-items:center; border-radius:10px; padding:11px 13px; line-height:1.4; font-size:13px; font-weight:600; color:#d4ccd1 !important; background:transparent; text-decoration:none; border:1px solid transparent; transition:background .15s; }
+        .admin-redesign .admin-sidebar .sidebar-menu li a i { font-size:16px; width:18px; text-align:center; opacity:.9; }
+        .admin-redesign .admin-sidebar .sidebar-menu li a:hover { color:white !important; background:#362c32; }
+        .admin-redesign .admin-sidebar .sidebar-menu li.active a { background:#443036 !important; color:white !important; border-color:#65464e; }
+        .admin-redesign .admin-sidebar .sidebar-menu li.is-current a { background:rgba(255,255,255,.105) !important; color:#fff !important; border-color:rgba(255,255,255,.12); }
+        .admin-redesign .admin-sidebar .sidebar-menu li.is-current a:before { content:""; width:3px; height:18px; background:#e0ae90; border-radius:6px; margin-left:-7px; margin-right:4px; }
+        .admin-redesign .sidebar-footer { margin-top:24px; border-top:1px solid rgba(255,255,255,.1); padding:18px 8px 0; }
+        .admin-redesign .sidebar-footer a { display:flex; gap:12px; align-items:center; color:#c8bdc4; font-size:12px; text-decoration:none; padding:9px; border-radius:8px; }
+        .admin-redesign .sidebar-footer a:hover { background:rgba(255,255,255,.1); color:white; }
+        .admin-redesign .main-content.admin-main {
+            grid-column:2; grid-row:2; box-sizing:border-box;
+            position:relative !important; margin:0 !important; padding:32px clamp(20px,3.2vw,46px) 54px !important;
+            width:100% !important; max-width:none !important; min-width:0; background:transparent;
+        }
+        .admin-redesign .dashboard-container { width:100%; max-width:none !important; box-sizing:border-box; margin:0 !important; padding:0 !important; }
+        .admin-redesign .admin-page-heading { margin-bottom:27px; }
+        .admin-redesign .admin-breadcrumb { font-size:10px; font-weight:800; letter-spacing:.15em; color:var(--admin-accent); margin:0 0 10px; }
+        .admin-redesign .admin-page-heading h1 { font-size:clamp(24px,2.35vw,32px); letter-spacing:-.03em; line-height:1.2; color:#292630; margin:0 0 7px; }
+        .admin-redesign .admin-page-heading p:last-child { color:#858895; margin:0; font-size:13px; }
+        .admin-redesign .dashboard-container .card-metric,
+        .admin-redesign .dashboard-container .detalle-card,
+        .admin-redesign .dashboard-container .erp-card,
+        .admin-redesign .dashboard-container .table-container {
+            border-radius:14px; box-shadow:0 5px 18px rgba(33,39,52,.035);
+        }
+        .admin-redesign .erp-feature-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; margin:0 0 24px; }
+        .admin-redesign .erp-feature-link { display:flex; align-items:center; gap:13px; padding:17px 18px; text-decoration:none; background:#fff; border:1px solid var(--admin-border); border-radius:13px; color:#293342; transition:transform .15s,border-color .15s,box-shadow .15s; }
+        .admin-redesign .erp-feature-link:hover { transform:translateY(-2px); border-color:#bac9ed; box-shadow:0 8px 20px rgba(40,66,130,.08); }
+        .admin-redesign .erp-feature-icon { display:grid; place-items:center; width:42px; height:42px; min-width:42px; border-radius:10px; background:#eef2fc; color:#3f5dab; font-size:18px; }
+        .admin-redesign .erp-feature-link strong { display:block; font-size:13px; margin-bottom:3px; }
+        .admin-redesign .erp-feature-link small { color:#8790a2; line-height:1.35; font-size:11px; display:block; }
+        .admin-redesign .erp-feature-link .bi-arrow-up-right { margin-left:auto; color:#9aa7c0; font-size:13px; }
+        .admin-redesign .erp-inventory-note { color:#7d8898; font-size:12px; }
+        .admin-redesign .inventory-mini-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; margin-bottom:20px; }
+        body.admin-redesign.admin-inventory-open .dashboard-container > :is(.metrics-section,.charts-section,.crud-section,.tracking-section):not(#seccion-erp-inventario) { display:none !important; }
+        body.admin-redesign:not(.admin-inventory-open) #seccion-erp-inventario { display:none !important; }
+        body.admin-redesign.admin-inventory-open #seccion-erp-inventario { display:block !important; }
+        @media(max-width:1200px) {
+            .admin-redesign .admin-brand { min-width:170px; }
+            .admin-redesign .admin-appbar { gap:15px; padding:0 19px !important; }
+            .admin-redesign .admin-module-tab { padding:10px 14px; }
+            .admin-redesign .admin-top-tools .search-bar { width:175px; }
+        }
+        @media(max-width:940px) {
+            body.dashboard-body.admin-redesign { display:grid !important; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr; }
+            .admin-redesign .admin-appbar { grid-column:1; grid-row:1; height:auto; min-height:68px; flex-wrap:wrap; padding:10px 18px !important; position:relative !important; gap:10px; }
+            .admin-redesign .admin-module-tabs { margin:0 auto 0 0; }
+            .admin-redesign .admin-top-tools .search-bar { display:none; }
+            .admin-redesign .sidebar.admin-sidebar { grid-column:1; grid-row:2; width:100% !important; height:auto !important; min-height:0; position:relative !important; inset:auto !important; overflow:visible; padding:9px 12px !important; }
+            .admin-redesign .admin-sidebar .sidebar-header, .admin-redesign .sidebar-footer { display:none !important; }
+            .admin-redesign .admin-sidebar .sidebar-menu { display:flex !important; overflow-x:auto; scrollbar-width:thin; gap:4px; }
+            .admin-redesign .admin-sidebar .sidebar-menu li { flex:0 0 auto; }
+            .admin-redesign .admin-sidebar .sidebar-menu li.menu-divider { display:none !important; }
+            .admin-redesign .admin-sidebar .sidebar-menu li a { padding:9px 11px; font-size:12px; white-space:nowrap; }
+            .admin-redesign .main-content.admin-main { grid-column:1; grid-row:3; padding:25px 19px 45px !important; }
+        }
+        @media(max-width:600px) {
+            .admin-redesign .admin-appbar { justify-content:space-between; }
+            .admin-redesign .admin-brand { min-width:0; }
+            .admin-redesign .admin-brand small { display:none; }
+            .admin-redesign .admin-brand strong { font-size:13px; }
+            .admin-redesign .admin-module-tabs { order:3; width:100%; justify-content:space-between; margin:0; }
+            .admin-redesign .admin-module-tab { justify-content:center; flex:1; padding:10px 8px; }
+            .admin-redesign .admin-top-tools { margin-left:auto; }
+            .admin-redesign .admin-top-tools .user-profile span { display:none; }
+            .admin-redesign .erp-feature-grid, .admin-redesign .inventory-mini-stats { grid-template-columns:1fr; }
+            .admin-redesign #seccion-detalle-cliente > div[style*="grid-template-columns"],
+            .admin-redesign #seccion-logistica > div[style*="grid-template-columns"] { display:block !important; }
+        }
+
+        /* Correcciones de layout y legibilidad (versión 2) */
+        body.dashboard-body.admin-redesign {
+            background:#f5f6f9 !important;
+            color:#263244 !important;
+            overflow-x:hidden !important;
+            height:auto !important;
+        }
+        .admin-redesign .main-content.admin-main {
+            background:#f5f6f9 !important;
+            min-height:calc(100vh - 76px);
+            height:auto !important;
+            max-height:none !important;
+            overflow:visible !important;
+        }
+        .admin-redesign .dashboard-container {
+            background:transparent !important;
+            min-height:0 !important;
+            height:auto !important;
+            max-height:none !important;
+            overflow:visible !important;
+        }
+        /* La página solo muestra la sección actualmente abierta. */
+        .admin-redesign .dashboard-container > section.seccion-oculta {
+            display:none !important;
+        }
+        .admin-redesign .dashboard-container > section {
+            min-width:0 !important;
+            max-width:100% !important;
+            box-sizing:border-box !important;
+            overflow-wrap:break-word;
+        }
+        .admin-redesign .dashboard-container > section h2 {
+            max-width:100%;
+            margin-top:0;
+            font-size:clamp(20px,2vw,27px) !important;
+            line-height:1.3 !important;
+            overflow-wrap:break-word;
+            color:#48291f;
+        }
+        .admin-redesign .dashboard-container > section .erp-head h2 { font-size:24px !important; }
+        .admin-redesign .dashboard-container > section .section-header { max-width:100%; flex-wrap:wrap; gap:14px; }
+        /* Texto secundario con contraste suficiente en tarjetas y fondos claros. */
+        .admin-redesign .admin-page-heading p:last-child,
+        .admin-redesign .erp-subtitle,
+        .admin-redesign .erp-inventory-note,
+        .admin-redesign .erp-feature-link small {
+            color:#4c5b70 !important;
+        }
+        .admin-redesign .admin-brand small { color:#596579 !important; }
+        .admin-redesign .admin-sidebar .sidebar-header p,
+        .admin-redesign .admin-sidebar .sidebar-menu li.menu-divider {
+            color:#d1c9cd !important;
+        }
+        .admin-redesign .dashboard-container .erp-kpi-label,
+        .admin-redesign .dashboard-container .erp-table th,
+        .admin-redesign .dashboard-container .crm-table th {
+            color:#46566c !important;
+        }
+        /* Evita que gráficos y cuadrículas obliguen a desbordar el contenedor. */
+        .admin-redesign .erp-grid,
+        .admin-redesign .erp-two,
+        .admin-redesign .scm-grid { min-width:0; max-width:100%; }
+        .admin-redesign .erp-chart, .admin-redesign .chart-card { max-width:100%; }
+        @media (min-width:941px) {
+            body.dashboard-body.admin-redesign {
+                display:block !important;
+                padding:76px 0 0 254px !important;
+                margin:0 !important;
+                min-height:100vh !important;
+                box-sizing:border-box;
+            }
+            .admin-redesign .admin-appbar {
+                position:fixed !important; top:0 !important; right:0 !important; left:0 !important;
+                width:100% !important; height:76px !important;
+            }
+            .admin-redesign .sidebar.admin-sidebar {
+                position:fixed !important;
+                top:76px !important; left:0 !important; bottom:0 !important;
+                width:254px !important; height:calc(100vh - 76px) !important;
+                max-height:calc(100vh - 76px) !important;
+                inset:76px auto 0 0 !important;
+                overflow-y:auto !important;
+            }
+            .admin-redesign .main-content.admin-main {
+                display:block !important;
+                margin:0 !important;
+                padding:32px clamp(20px,3.2vw,46px) 54px !important;
+                width:100% !important;
+                min-width:0 !important;
+            }
+        }
+        @media (max-width:940px) {
+            .admin-redesign .main-content.admin-main { min-height:55vh; }
+        }
+        @media (max-width:700px) {
+            .admin-redesign .erp-two,
+            .admin-redesign .erp-feature-grid,
+            .admin-redesign .inventory-mini-stats { grid-template-columns:1fr !important; }
+            .admin-redesign .dashboard-container > section .section-header { display:flex; }
+        }
+    
+        /* Ajuste 3: recuperar el café original y el scroll del navegador.
+           Se conservan la navegación y la corrección de pantallas superpuestas. */
+        html:has(body.dashboard-body.admin-redesign) {
+            height:auto !important;
+            min-height:100% !important;
+            overflow-y:scroll !important;     /* scrollbar principal, extremo derecho */
+            overflow-x:clip !important;
+            scrollbar-gutter:stable;
+        }
+        body.dashboard-body.admin-redesign {
+            --admin-bg:#a46749;
+            background:#a46749 !important;
+            overflow:visible !important;       /* no crear un scroll interno en body */
+            height:auto !important;
+            max-height:none !important;
+            min-height:100vh !important;
+        }
+        .admin-redesign .main-content.admin-main {
+            background:#a46749 !important;
+            overflow:visible !important;
+            height:auto !important;
+            max-height:none !important;
+            min-height:calc(100vh - 76px) !important;
+        }
+        .admin-redesign .dashboard-container { overflow:visible !important; }
+        /* Encabezados visibles sobre el café. */
+        .admin-redesign .admin-page-heading h1,
+        .admin-redesign .admin-page-heading .admin-breadcrumb,
+        .admin-redesign .admin-page-heading #admin-page-description {
+            color:#fff !important;
+        }
+        .admin-redesign .admin-page-heading #admin-page-description {
+            font-weight:500 !important;
+            font-size:14px !important;
+            line-height:1.55;
+        }
+        /* En los contenidos se conserva el fondo claro de las tarjetas.
+           Así no quedan títulos de formularios escritos directamente sobre el café. */
+        .admin-redesign .dashboard-container > section.crud-section:not(.seccion-oculta),
+        .admin-redesign .dashboard-container > section.tracking-section:not(.seccion-oculta) {
+            background-color:#fff !important;
+            border-radius:15px;
+            padding:26px !important;
+            box-shadow:0 8px 22px rgba(61,30,20,.075);
+        }
+        /* Texto secundario más oscuro sobre blanco, sin cambiar la paleta general. */
+        .admin-redesign .dashboard-container .card-metric h3,
+        .admin-redesign .dashboard-container .erp-kpi-label,
+        .admin-redesign .dashboard-container .erp-subtitle,
+        .admin-redesign .dashboard-container .erp-inventory-note,
+        .admin-redesign .dashboard-container .erp-feature-link small,
+        .admin-redesign .dashboard-container .erp-empty,
+        .admin-redesign .dashboard-container .erp-table th,
+        .admin-redesign .dashboard-container .crm-table th {
+            color:#495566 !important;
+        }
+        .admin-redesign .dashboard-container .card-metric h3 { font-weight:700; }
+        .admin-redesign .dashboard-container .erp-card p,
+        .admin-redesign .dashboard-container .detalle-card p,
+        .admin-redesign .dashboard-container td { line-height:1.5; }
+        /* Evitar dobles barras: el menú lateral sí conserva su scroll independiente. */
+        .admin-redesign .sidebar.admin-sidebar { overflow-y:auto !important; }
+        @media(max-width:940px) {
+            .admin-redesign .dashboard-container > section.crud-section:not(.seccion-oculta),
+            .admin-redesign .dashboard-container > section.tracking-section:not(.seccion-oculta) {
+                padding:18px !important;
+            }
+        }
+
+/* Ajuste 4: recuperar las tarjetas/formularios de las vistas CRM/SCM/ERP.
+   El CSS original puede ocultar .crud-section aunque se haya quitado seccion-oculta. */
+body.dashboard-body.admin-redesign .dashboard-container > section.crud-section:not(.seccion-oculta):not([hidden]),
+body.dashboard-body.admin-redesign .dashboard-container > section.tracking-section:not(.seccion-oculta):not([hidden]) {
+    display:block !important;
+}
+body.dashboard-body.admin-redesign .dashboard-container > section.seccion-oculta,
+body.dashboard-body.admin-redesign .dashboard-container > section[hidden] {
+    display:none !important;
+}
+
+        /* Permisos: durante comprobación no mostrar contenido de gestión */
+        body.admin-redesign[data-rol="cargando"] .dashboard-container > section,
+        body.admin-redesign[data-rol="cargando"] .admin-sidebar .sidebar-menu li,
+        body.admin-redesign[data-rol="cargando"] .admin-module-tab { display:none !important; }
+        /* Una sola navegación decide qué secciones se muestran. */
+        body.admin-redesign .dashboard-container > section.seccion-oculta { display:none !important; }
+        body.admin-redesign .dashboard-container > section.crud-section:not(.seccion-oculta):not([hidden]),
+        body.admin-redesign .dashboard-container > section.tracking-section:not(.seccion-oculta):not([hidden]) { display:block !important; }
+        #erp-carga-estado:not(:empty) { display:block !important; background:#fff5e9; color:#754527; padding:12px 15px; border-radius:9px; margin-bottom:15px; }
+</style>
+</head>
+<body class="dashboard-body admin-redesign" data-admin-module="crm" data-rol="cargando">
+    <header class="top-header admin-appbar">
+        <a href="../index.html" class="admin-brand" aria-label="La Nueva Ideal — ir a la tienda">
+            <span class="admin-brand-logo"><img src="../images/images/new_ideal.svg" alt=""></span>
+            <span><strong>La Nueva Ideal</strong><small>Centro de administración</small></span>
+        </a>
+        <nav class="admin-module-tabs" aria-label="Módulos del sistema">
+            <a href="#dashboard-crm" class="admin-module-tab is-active" data-module-tab="crm" data-roles="admin,ventas" aria-current="page"><i class="bi bi-people"></i> CRM</a>
+            <a href="#seccion-dashboard-scm" class="admin-module-tab" data-module-tab="scm" data-roles="admin,logistica"><i class="bi bi-box-seam"></i> SCM</a>
+            <a href="#seccion-erp-dashboard" class="admin-module-tab" data-module-tab="erp" data-roles="admin,ventas,logistica"><i class="bi bi-grid-1x2"></i> ERP</a>
+        </nav>
+        <div class="admin-top-tools">
+            <div class="search-bar"><i class="bi bi-search"></i><input type="text" id="global-search" placeholder="Buscar en la sección actual..." aria-label="Buscar en la sección actual"></div>
+            <div class="user-profile"><span id="rol-actual">Administrador</span><i class="bi bi-person-circle"></i></div>
+        </div>
+    </header>
+
+    <aside class="sidebar admin-sidebar">
+        <div class="sidebar-header">
+            <span id="admin-menu-eyebrow" class="module-eyebrow">MÓDULO CRM</span>
+            <h2 id="admin-menu-title">Relaciones con clientes</h2>
+            <p id="admin-menu-subtitle">Clientes, contactos y seguimiento comercial.</p>
+        </div>
+        <ul class="sidebar-menu" id="admin-menu">
+            <!-- CRM: se conservan los enlaces/IDs originales para admin.js -->
+            <li class="menu-divider" data-nav-module="crm" data-roles="admin,ventas">GESTIÓN CRM</li>
+            <li class="active" data-nav-module="crm" data-roles="admin,ventas"><a href="#dashboard-crm"><i class="bi bi-grid-1x2"></i> Dashboard</a></li>
+            <li data-nav-module="crm" data-roles="admin,ventas"><a href="#seccion-clientes"><i class="bi bi-person-lines-fill"></i> Clientes</a></li>
+            <li data-nav-module="crm" data-roles="admin,ventas"><a href="#seccion-interacciones"><i class="bi bi-chat-left-text"></i> Interacciones</a></li>
+            <li data-nav-module="crm" data-roles="admin,ventas"><a href="#seccion-reportes"><i class="bi bi-bar-chart-line-fill"></i> Reportes CRM</a></li>
+            <li data-nav-module="crm" data-roles="admin,ventas"><a href="#seccion-mi-actividad"><i class="bi bi-clock-history"></i> Mi actividad</a></li>
+            <li class="menu-divider" data-nav-module="crm" data-roles="admin">ADMINISTRACIÓN</li>
+            <li data-nav-module="crm" data-roles="admin"><a href="#seccion-usuarios"><i class="bi bi-people"></i> Staff y usuarios</a></li>
+            <li data-nav-module="crm" data-roles="admin"><a href="#seccion-configuracion"><i class="bi bi-gear"></i> Configuración</a></li>
+
+            <!-- SCM -->
+            <li class="menu-divider" data-nav-module="scm" data-roles="admin,logistica" hidden>CADENA DE SUMINISTRO</li>
+            <li data-nav-module="scm" data-roles="admin,logistica" hidden><a href="#seccion-dashboard-scm"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+            <li data-nav-module="scm" data-roles="admin,ventas,logistica" hidden><a href="#seccion-productos"><i class="bi bi-box-seam"></i> Productos y stock</a></li>
+            <li data-nav-module="scm" data-roles="admin,logistica" hidden><a href="#seccion-movimientos"><i class="bi bi-arrow-left-right"></i> Kardex</a></li>
+            <li data-nav-module="scm" data-roles="admin,logistica" hidden><a href="#seccion-ordenes"><i class="bi bi-cart-plus"></i> Órdenes de compra</a></li>
+            <li data-nav-module="scm" data-roles="admin,logistica" hidden><a href="#seccion-logistica"><i class="bi bi-diagram-3"></i> Logística PUSH / PULL</a></li>
+            <li data-nav-module="scm" data-roles="admin,logistica" hidden><a href="#seccion-proveedores"><i class="bi bi-building"></i> Proveedores</a></li>
+            <li data-nav-module="scm" data-roles="admin,logistica" hidden><a href="#seccion-mi-actividad"><i class="bi bi-clock-history"></i> Mi actividad</a></li>
+
+            <!-- ERP: clientes/productos son vistas compartidas; inventario una vista de consulta -->
+            <li class="menu-divider" data-nav-module="erp" data-roles="admin,ventas,logistica" hidden>GESTIÓN INTEGRAL</li>
+            <li data-nav-module="erp" data-roles="admin,ventas,logistica" hidden><a href="#seccion-erp-dashboard"><i class="bi bi-grid-1x2"></i> Dashboard</a></li>
+            <li data-nav-module="erp" data-roles="admin,ventas" hidden><a href="#seccion-clientes"><i class="bi bi-people"></i> Clientes</a></li>
+            <li data-nav-module="erp" data-roles="admin,ventas,logistica" hidden><a href="#seccion-productos"><i class="bi bi-box-seam"></i> Productos</a></li>
+            <li data-nav-module="erp" data-roles="admin,ventas,logistica" hidden><a href="#seccion-erp-inventario"><i class="bi bi-boxes"></i> Inventario</a></li>
+            <li data-nav-module="erp" data-roles="admin,ventas,logistica" hidden><a href="#seccion-erp-ordenes"><i class="bi bi-receipt"></i> Órdenes de clientes</a></li>
+            <li data-nav-module="erp" data-roles="admin" hidden><a href="#seccion-pedidos"><i class="bi bi-bag-check"></i> Pedidos de tienda</a></li>
+            <li data-nav-module="erp" data-roles="admin,ventas,logistica" hidden><a href="#seccion-erp-reportes"><i class="bi bi-graph-up"></i> Reportes ERP</a></li>
+            <li data-nav-module="erp" data-roles="admin,ventas,logistica" hidden><a href="#seccion-mi-actividad"><i class="bi bi-clock-history"></i> Mi actividad</a></li>
+            <li class="menu-divider" data-nav-module="erp" data-roles="admin,ventas,logistica" hidden>CONFIGURACIÓN ERP</li>
+            <li data-nav-module="erp" data-roles="admin" hidden><a href="#seccion-erp-nivel"><i class="bi bi-layers"></i> Nivel ERP</a></li>
+            <li data-nav-module="erp" data-roles="admin" hidden><a href="#seccion-erp-roles"><i class="bi bi-person-gear"></i> Panel por rol</a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <a href="../index.html"><i class="bi bi-house-door"></i> Volver a la tienda</a>
+        </div>
+    </aside>
+
+    <main class="main-content admin-main">
+        <div class="admin-page-heading">
+            <p class="admin-breadcrumb" id="admin-breadcrumb">ADMINISTRACIÓN / CRM</p>
+            <h1 id="admin-page-title">Relaciones con clientes</h1>
+            <p id="admin-page-description">Gestiona tus clientes y todas las interacciones desde un solo lugar.</p>
+        </div>
+
+        <div class="dashboard-container">
+            
+            <p id="crm-carga-estado" hidden role="status" style="margin:0 0 12px; padding:12px 16px; background:#fffaf2; color:#633b24; border-radius:9px; font-size:13px;"></p>
+            <section class="metrics-section">
+                <div class="card-metric"><h3>Total de Clientes</h3><p class="number" id="metric-clientes">0</p></div>
+                <div class="card-metric"><h3>Interacciones</h3><p class="number" id="metric-interacciones">0</p></div>
+                <div class="card-metric"><h3>Staff (Usuarios)</h3><p class="number" id="metric-usuarios">0</p></div>
+            </section>
+
+            <section class="charts-section" id="seccion-graficas" style="margin-top: 30px;">
+                <div class="chart-card" style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); width: 100%; max-width: 380px;">
+                    <h3 style="color: #4F231C; text-align: center; margin-bottom: 15px; font-size: 1.1rem;">Interacciones por Canal</h3>
+                    <div style="position: relative; height: 250px; width: 100%; display: flex; justify-content: center;"><canvas id="interaccionesChart"></canvas></div>
+                </div>
+            </section>
+
+            <section id="seccion-reportes" class="crud-section seccion-oculta" style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
+                <div style="margin-bottom: 25px;"><h2 style="color:#4F231C">Reportes y métricas</h2></div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px;">
+                    <div class="detalle-card" style="padding: 15px;"><h4 style="margin: 0; font-size: 0.85rem; color: #666;">Total de clientes</h4><p id="rep-total-cli" style="font-size: 1.8rem; font-weight: bold; margin: 10px 0; color: #16a085;">0</p></div>
+                    <div class="detalle-card" style="padding: 15px;"><h4 style="margin: 0; font-size: 0.85rem; color: #666;">Clientes activos</h4><p id="rep-activos-cli" style="font-size: 1.8rem; font-weight: bold; margin: 10px 0; color: #0d6efd;">0</p></div>
+                    <div class="detalle-card" style="padding: 15px;"><h4 style="margin: 0; font-size: 0.85rem; color: #666;">Interacciones este mes</h4><p id="rep-int-mes" style="font-size: 1.8rem; font-weight: bold; margin: 10px 0; color: #212529;">0</p></div>
+                    <div class="detalle-card" style="padding: 15px;"><h4 style="margin: 0; font-size: 0.85rem; color: #666;">Clientes sin interacción</h4><p id="rep-sin-int" style="font-size: 1.8rem; font-weight: bold; margin: 10px 0; color: #e74c3c;">0</p></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="detalle-card"><h4 style="margin-top: 0; font-size: 1rem; color: #333; margin-bottom: 20px;">Interacciones por tipo</h4><canvas id="repBarChart"></canvas></div>
+                    <div class="detalle-card"><h4 style="margin-top: 0; font-size: 1rem; color: #333; margin-bottom: 20px;">Clientes por etapa CRM</h4><div style="position: relative; height: 250px; display: flex; justify-content: center;"><canvas id="repPieChart"></canvas></div></div>
+                </div>
+            </section>
+
+            <section id="seccion-clientes" class="crud-section seccion-oculta">
+                <div class="section-header"><h2 style="color:#4F231C">Directorio de Clientes</h2><button id="btn-abrir-modal-cliente" class="btn-crm"><i class="bi bi-plus-lg"></i> Nuevo Cliente</button></div>
+                <div class="table-container">
+                    <table class="crm-table"><thead><tr><th>Nombre</th><th>Empresa</th><th>Correo / Teléfono</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="clientes-body"></tbody></table>
+                </div>
+            </section>
+
+            <section id="seccion-detalle-cliente" class="crud-section seccion-oculta">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;"><button id="btn-volver-clientes" class="btn-cancelar" style="border: none; background: transparent; color: #555; cursor: pointer;"><i class="bi bi-arrow-left"></i> Volver a Clientes</button></div>
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 20px;">
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="detalle-card">
+                            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;"><div style="width: 55px; height: 55px; border-radius: 50%; background: #4F231C; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: bold;" id="detalle-inicial">C</div><div><h4 id="detalle-nombre" style="margin: 0; font-size: 1.15rem;">Cargando...</h4><small style="color: #596579;" id="detalle-registro">Registrado en API</small></div></div>
+                            <p style="margin-bottom: 15px; font-size: 0.9rem; color: #555;"><i class="bi bi-envelope"></i> <span id="detalle-correo">...</span></p><p style="margin-bottom: 20px; font-size: 0.9rem; color: #555;"><i class="bi bi-telephone"></i> <span id="detalle-telefono">...</span></p>
+                        </div>
+                        <div class="detalle-card">
+                            <h4 style="margin-top: 0; margin-bottom: 15px; font-size: 1.05rem; color: #333;">Clasificación CRM</h4>
+                            <select id="detalle-etapa" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 6px;"><option value="Prospecto">Prospecto </option><option value="Activo">Activo</option><option value="Inactivo">Inactivo</option></select>
+                            <button id="btn-detalle-actualizar-etapa" class="btn-guardar" style="width: 100%; background: #4F231C; padding: 10px;">Actualizar Etapa</button>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="detalle-card">
+                            <h4 style="margin-top: 0; margin-bottom: 15px; font-size: 1.05rem; color: #333;"><i class="bi bi-bag-check"></i> Historial de Pedidos</h4>
+                            <table class="crm-table" style="width: 100%; font-size: 0.9rem;"><thead><tr><th>ID PEDIDO</th><th>FECHA</th><th>ESTADO</th><th>TOTAL</th></tr></thead><tbody id="detalle-pedidos-body"><tr><td colspan="4" style="text-align: center; color: #596579; padding: 15px;">No hay pedidos registrados.</td></tr></tbody></table>
+                        </div>
+                        <div class="detalle-card">
+                            <h4 style="margin-top: 0; margin-bottom: 15px; font-size: 1.05rem; color: #333;"><i class="bi bi-journal-text"></i> Interacciones y Notas</h4>
+                            <form id="form-detalle-interaccion" style="display: flex; gap: 15px; align-items: flex-start; margin-bottom: 25px; padding-bottom: 25px; border-bottom: 1px solid #eee;">
+                                <div style="flex: 1;"><select id="detalle-int-tipo" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px;"><option value="Nota interna">Nota interna</option><option value="Llamada">Llamada</option><option value="Correo">Correo</option><option value="WhatsApp">WhatsApp</option><option value="Reunión">Reunión</option></select></div>
+                                <div style="flex: 3;"><input type="text" id="detalle-int-desc" placeholder="Ej: Se envió cotización..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px;" required></div>
+                                <div style="flex: 1;"><button type="submit" class="btn-guardar" style="width: 100%; padding: 10px; background-color: #212529;">Registrar</button></div>
+                            </form>
+                            <div id="detalle-timeline" style="display: flex; flex-direction: column; gap: 15px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="seccion-interacciones" class="crud-section seccion-oculta">
+                <div class="section-header"><h2 style="color:#4F231C">Historial Global de Interacciones</h2><button id="btn-abrir-modal-interaccion" class="btn-crm" style="background-color: #16a085;"><i class="bi bi-plus-lg"></i> Nueva Interacción</button></div>
+                <div class="table-container"><table class="crm-table"><thead><tr><th>Fecha</th><th>Cliente Asignado</th><th>Tipo</th><th>Descripción</th><th>Admin (Staff)</th></tr></thead><tbody id="interacciones-body"></tbody></table></div>
+            </section>
+
+            <section id="seccion-mi-actividad" class="crud-section seccion-oculta" data-roles="admin,ventas,logistica">
+                <div class="section-header" style="display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+                    <div><h2 style="margin-bottom:8px">Mi actividad</h2>
+                        <p id="actividad-alcance" style="margin:0;color:#495566">Historial de acciones registradas en el sistema.</p></div>
+                    <button type="button" class="erp-btn secondary" id="actividad-refrescar"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0">
+                    <label for="actividad-filtro-modulo" style="font-weight:650;color:#334155">Módulo:</label>
+                    <select id="actividad-filtro-modulo" class="erp-input" style="width:auto;min-width:155px">
+                        <option value="todos">Todos</option><option value="CRM">CRM</option>
+                        <option value="SCM">SCM</option><option value="ERP">ERP</option>
+                        <option value="Sistema">Sistema</option>
+                    </select>
+                    <span id="actividad-total" style="color:#495566;font-weight:650">Actividad reciente</span>
+                </div>
+                <div class="table-container">
+                    <table class="crm-table"><thead><tr><th>Fecha y hora</th><th>Quién</th><th>Rol</th><th>Módulo</th><th>Acción</th><th>Detalle</th></tr></thead>
+                        <tbody id="actividad-body"><tr><td colspan="6">Selecciona Mi actividad para consultar el historial.</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="seccion-usuarios" class="crud-section seccion-oculta">
+                <div class="section-header"><h2 style="color:#4F231C">Gestión de Staff / Usuarios</h2></div>
+                <div class="table-container"><table class="crm-table"><thead><tr><th>Nombre y Correo</th><th>Rol</th><th>Teléfono</th><th>Registro</th><th>Acciones</th></tr></thead><tbody id="usuarios-body"></tbody></table></div>
+            </section>
+
+            <section id="seccion-configuracion" class="crud-section seccion-oculta" data-roles="admin">
+                <h2>Configuración de accesos</h2>
+                <p style="color:#495566;margin:15px 0 22px">Los permisos de Administrador, Ventas y Logística se determinan por el campo <code>rol</code> de cada usuario en Firestore y se verifican en FastAPI. Aquí puedes acceder a la gestión de roles.</p>
+                <div class="erp-card"><h3>Administración de usuarios</h3><p style="color:#495566;margin:0 0 15px">Para modificar el rol de una cuenta, utiliza el directorio Staff y usuarios. No cambies el UID ni borres documentos.</p>
+                <a href="#seccion-usuarios" class="erp-btn secondary link-navegacion" style="display:inline-block;text-decoration:none">Ir a Staff y usuarios</a></div>
+            </section>
+
+            <section id="seccion-pedidos" class="tracking-section seccion-oculta">
+                <h2>Seguimiento de Pedidos Activos</h2><div class="tracking-container" id="tracking-container"></div>
+            </section>
+
+            <!-- SCM DASHBOARD -->
+            <section id="seccion-dashboard-scm" class="crud-section seccion-oculta">
+                <h2 style="color:#4F231C; margin-bottom: 20px;">Dashboard SCM (Supply Chain)</h2>
+                <div class="scm-grid">
+                    <div class="detalle-card"><h4 style="color:#666; font-size:0.9rem;">Total Fabricantes / Proveedores</h4><p id="scm-total-prov" style="font-size:2.5rem; font-weight:bold; color:#212529; margin:10px 0;">0</p><a href="#seccion-proveedores" class="link-navegacion" style="color:#0d6efd; font-size:0.8rem; text-decoration:none;">Ver todos</a></div>
+                    <div class="detalle-card"><h4 style="color:#666; font-size:0.9rem;">Stock Crítico (Bajo)</h4><p id="scm-stock-critico" style="font-size:2.5rem; font-weight:bold; color:#e74c3c; margin:10px 0;">0</p><a href="#seccion-productos" class="link-navegacion" style="color:#0d6efd; font-size:0.8rem; text-decoration:none;">Revisar inventario</a></div>
+                    <div class="detalle-card"><h4 style="color:#666; font-size:0.9rem;">Valor de Inventario (Costo)</h4><p id="scm-valor-inv" style="font-size:2.5rem; font-weight:bold; color:#16a085; margin:10px 0;">$0.00</p></div>
+                </div>
+                <div class="scm-grid">
+                    <div class="detalle-card" style="display:flex; flex-direction:column; align-items:center;"><h4 style="margin-bottom:20px;">Salud del Inventario</h4><div style="width:250px; height:250px;"><canvas id="saludInventarioChart"></canvas></div></div>
+                    <div class="detalle-card" style="display:flex; flex-direction:column; align-items:center;"><h4 style="margin-bottom:20px;">Movimientos (Entradas vs Salidas)</h4><div style="width:250px; height:250px;"><canvas id="movimientosChart"></canvas></div></div>
+                </div>
+                <div class="detalle-card" style="margin-bottom: 30px;">
+                    <h4>Nivel de Madurez SCM</h4>
+                    <span class="badge" style="background:#16a085; color:white; margin-bottom:15px; display:inline-block; padding: 5px 10px;">Completado / Operativo</span>
+                    <div class="checklist-item done"><i class="bi bi-check-square-fill"></i> Productos y proveedores integrados</div>
+                    <div class="checklist-item done"><i class="bi bi-check-square-fill"></i> Inventario funcionando y Stock Mínimo</div>
+                    <div class="checklist-item done"><i class="bi bi-check-square-fill"></i> Trazabilidad de movimientos (Kardex)</div>
+                    <div class="checklist-item done"><i class="bi bi-check-square-fill"></i> Estrategia Push/Pull Automática Implementada</div>
+                </div>
+            </section>
+
+            <!-- SCM ÓRDENES DE COMPRA (NUEVA SECCIÓN) -->
+            <section id="seccion-ordenes" class="crud-section seccion-oculta">
+                <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2 style="margin: 0;" style="color:#4F231C">Órdenes de Compra a Proveedores</h2>
+                        <p style="color:#666; font-size:0.9rem; margin-top:5px;">Pedidos automáticos (PUSH) y manuales (PULL).</p>
+                    </div>
+                    <button id="btn-abrir-modal-orden" class="btn-crm" style="background-color: #0d6efd; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold;">
+                        <i class="bi bi-plus-lg"></i> Pedido Manual (PULL)
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="crm-table">
+                        <thead><tr><th>Fecha</th><th>Proveedor</th><th>Producto a Reponer</th><th>Cant. Sugerida</th><th>Estado</th><th>Acciones</th></tr></thead>
+                        <tbody id="ordenes-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SCM KARDEX -->
+            <section id="seccion-movimientos" class="crud-section seccion-oculta">
+                <div class="section-header"><h2 style="color:#4F231C">Movimientos de Inventario (Kardex)</h2><button id="btn-abrir-modal-mov" class="btn-crm" style="background-color: #212529;"><i class="bi bi-plus-lg"></i> Registrar Movimiento</button></div>
+                <div class="table-container"><table class="crm-table"><thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th><th>Motivo / Notas</th></tr></thead><tbody id="movimientos-body"></tbody></table></div>
+            </section>
+
+            <!-- SCM CATÁLOGO -->
+            <section id="seccion-productos" class="crud-section seccion-oculta">
+                <div class="section-header"><h2>Catálogo de Productos</h2><button id="btn-abrir-modal-producto" class="btn-crm">Nuevo Producto</button></div>
+                <div class="table-container">
+                    <table class="crm-table">
+                        <thead><tr><th>Imagen</th><th>Producto</th><th>Stock</th><th>Mínimo</th><th>Estado</th><th>Acciones</th></tr></thead>
+                        <tbody id="stock-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SCM: LOGÍSTICA Y ESTRATEGIAS -->
+            <section id="seccion-logistica" class="crud-section seccion-oculta">
+                <div class="section-header">
+                    <h2 style="color:#4F231C">Logística y Estrategias</h2>
+                    <p style="color:#666; font-size:0.9rem; margin-top:5px;">Define y compara modelos de reposición Push vs Pull por producto.</p>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 25px;">
+                    <!-- Columna Izquierda: Formulario -->
+                    <div class="detalle-card" style="align-self: start;">
+                        <h4 style="margin-top:0; margin-bottom: 20px; color:#333;">Configurar estrategia</h4>
+                        <form id="form-estrategia">
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label style="font-weight:bold; font-size:0.9rem; color:#555;">Producto *</label>
+                                <select id="log-producto" required style="margin-top:5px;">
+                                    <option value="">Selecciona un producto...</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 25px;">
+                                <label style="font-weight:bold; font-size:0.9rem; color:#555;">Estrategia *</label>
+                                <div style="margin-top: 10px; padding: 10px; border: 1px solid #eee; border-radius: 8px;">
+                                    <label style="display:block; margin-bottom:15px; cursor:pointer;">
+                                        <input type="radio" name="log-est" value="PUSH" required style="width:auto; margin-right:8px;"> 
+                                        <strong style="color:#16a085;">PUSH</strong> <span style="color:#666; font-size:0.85rem;">(Automática)</span>
+                                    </label>
+                                    <label style="display:block; cursor:pointer;">
+                                        <input type="radio" name="log-est" value="PULL" style="width:auto; margin-right:8px;"> 
+                                        <strong style="color:#0d6efd;">PULL</strong> <span style="color:#666; font-size:0.85rem;">(Bajo demanda)</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div style="background: #f4fdfb; border-left: 4px solid #16a085; padding: 10px 15px; border-radius: 4px; margin-bottom: 10px; font-size: 0.8rem; color: #555;">
+                                <strong>PUSH:</strong> Se genera pedido automáticamente al llegar al stock mínimo.
+                            </div>
+                            <div style="background: #f8f9fa; border-left: 4px solid #0d6efd; padding: 10px 15px; border-radius: 4px; margin-bottom: 25px; font-size: 0.8rem; color: #555;">
+                                <strong>PULL:</strong> El reabastecimiento es completamente manual.
+                            </div>
+                            
+                            <button type="submit" class="btn-guardar" style="width: 100%; background: #16a085; padding: 12px; font-size:1rem;">Guardar estrategia</button>
+                        </form>
+                    </div>
+
+                    <!-- Columna Derecha: KPIs y Tabla -->
+                    <div style="display: flex; flex-direction: column; gap: 25px;">
+                        <div style="display: flex; gap: 20px;">
+                            <div class="detalle-card" style="flex: 1; border-top: 5px solid #16a085; text-align: center;">
+                                <h4 style="color:#16a085; margin:0; font-size:0.9rem; text-transform:uppercase;">PUSH</h4>
+                                <p id="log-kpi-push" style="font-size: 2.5rem; font-weight: bold; margin: 10px 0; color:#333;">0</p>
+                                <small style="color:#596579;">productos asignados</small>
+                            </div>
+                            <div class="detalle-card" style="flex: 1; border-top: 5px solid #0d6efd; text-align: center;">
+                                <h4 style="color:#0d6efd; margin:0; font-size:0.9rem; text-transform:uppercase;">PULL</h4>
+                                <p id="log-kpi-pull" style="font-size: 2.5rem; font-weight: bold; margin: 10px 0; color:#333;">0</p>
+                                <small style="color:#596579;">productos asignados</small>
+                            </div>
+                        </div>
+
+                        <div class="detalle-card" style="flex: 1;">
+                            <h4 style="margin-top:0; margin-bottom: 15px; color:#333;">Productos por estrategia</h4>
+                            <div class="table-container" style="padding:0; box-shadow:none;">
+                                <table class="crm-table">
+                                    <thead><tr><th>Producto</th><th>Categoría</th><th>Stock</th><th>Mín.</th><th>Estrategia</th></tr></thead>
+                                    <tbody id="log-table-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SCM PROVEEDORES -->
+            <section id="seccion-proveedores" class="crud-section seccion-oculta">
+                <div class="section-header"><h2 style="color:#4F231C">Gestión de Fabricantes / Proveedores</h2><button id="btn-abrir-modal-proveedor" class="btn-crm"><i class="bi bi-plus-lg"></i> Nuevo Proveedor</button></div>
+                <div class="table-container"><table class="crm-table"><thead><tr><th>Empresa</th><th>Contacto</th><th>Correo / Teléfono</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="proveedores-body"></tbody></table></div>
+            </section>
+            <!-- ERP: vista integrada, órdenes de venta, reportes y madurez -->
+            <section id="seccion-erp-dashboard" class="crud-section seccion-oculta" data-roles="admin,ventas,logistica">
+                <p id="erp-carga-estado" class="erp-empty" style="display:none;text-align:left" role="status"></p>
+                <div class="erp-head"><div><h2><i class="bi bi-grid-1x2"></i> Dashboard ERP</h2><p class="erp-subtitle">Integración de ventas, clientes (CRM) e inventario (SCM).</p></div><button class="erp-btn" id="erp-nueva-dashboard" data-roles="admin,ventas"><i class="bi bi-plus-lg"></i> Nueva orden</button></div>
+
+                <div class="erp-feature-grid" aria-label="Accesos de gestión ERP">
+                    <a class="erp-feature-link" href="#seccion-clientes" data-roles="admin,ventas">
+                        <span class="erp-feature-icon"><i class="bi bi-people"></i></span>
+                        <span><strong>Clientes</strong><small>Directorio compartido con CRM</small></span><i class="bi bi-arrow-up-right"></i>
+                    </a>
+                    <a class="erp-feature-link" href="#seccion-productos" data-roles="admin,ventas,logistica">
+                        <span class="erp-feature-icon"><i class="bi bi-box-seam"></i></span>
+                        <span><strong>Productos</strong><small>Catálogo compartido con SCM</small></span><i class="bi bi-arrow-up-right"></i>
+                    </a>
+                    <a class="erp-feature-link" href="#seccion-erp-inventario" data-roles="admin,ventas,logistica">
+                        <span class="erp-feature-icon"><i class="bi bi-boxes"></i></span>
+                        <span><strong>Inventario</strong><small>Existencias y stock mínimo del SCM</small></span><i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+
+                <div class="erp-grid">
+                    <div class="erp-card"><p class="erp-kpi-label">Clientes activos</p><p id="erp-kpi-clientes" class="erp-kpi-number">—</p></div>
+                    <div class="erp-card"><p class="erp-kpi-label">Órdenes de clientes</p><p id="erp-kpi-ordenes" class="erp-kpi-number">—</p></div>
+                    <div class="erp-card"><p class="erp-kpi-label">Ventas registradas</p><p id="erp-kpi-ventas" class="erp-kpi-number">—</p></div>
+                    <div class="erp-card"><p class="erp-kpi-label">Productos vendidos</p><p id="erp-kpi-unidades" class="erp-kpi-number">—</p></div>
+                </div>
+                <div class="erp-two">
+                    <div class="erp-card"><h3>Ventas · últimos 6 meses</h3><div class="erp-chart"><canvas id="erp-chart-ventas"></canvas></div></div>
+                    <div class="erp-card"><h3>Productos más vendidos</h3><div class="erp-chart"><canvas id="erp-chart-top"></canvas></div></div>
+                </div>
+                <div class="erp-card"><h3>Últimas órdenes</h3><div class="erp-table-wrap"><table class="erp-table"><thead><tr><th>Folio</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody id="erp-ultimas-body"><tr><td colspan="6" class="erp-empty">Cargando...</td></tr></tbody></table></div></div>
+            </section>
+
+
+            <!-- Inventario ERP: vista de solo lectura sincronizada con la tabla del SCM.
+                 Conserva una sola fuente de datos; no genera un segundo CRUD. -->
+            <section id="seccion-erp-inventario" class="crud-section seccion-oculta" data-roles="admin,ventas,logistica">
+                <div class="erp-head">
+                    <div><h2><i class="bi bi-boxes"></i> Inventario integrado</h2>
+                        <p class="erp-subtitle">Consulta las existencias registradas en el catálogo SCM sin duplicar productos.</p></div>
+                    <a href="#seccion-productos" class="erp-btn secondary erp-inv-open-catalog" style="text-decoration:none;"><i class="bi bi-box-seam"></i> Abrir catálogo</a>
+                </div>
+                <div class="inventory-mini-stats">
+                    <div class="erp-card"><p class="erp-kpi-label">Productos cargados</p><p id="erp-inv-total" class="erp-kpi-number">—</p></div>
+                    <div class="erp-card"><p class="erp-kpi-label">Productos en stock crítico</p><p id="erp-inv-low" class="erp-kpi-number">—</p></div>
+                    <div class="erp-card"><p class="erp-kpi-label">Valor de inventario (SCM)</p><p id="erp-inv-value" class="erp-kpi-number">—</p></div>
+                </div>
+                <div class="erp-card">
+                    <div class="erp-toolbar">
+                        <div><h3 style="margin:0 0 4px;">Existencias por producto</h3>
+                        <p class="erp-inventory-note">Lectura del mismo listado de stock usado por SCM.</p></div>
+                        <input id="erp-inv-search" class="erp-input" type="search" style="max-width:260px;" placeholder="Buscar producto...">
+                    </div>
+                    <div class="erp-table-wrap"><table class="erp-table">
+                        <thead><tr><th>Producto</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead>
+                        <tbody id="erp-inv-body"><tr><td colspan="4" class="erp-empty">Esperando productos del catálogo SCM...</td></tr></tbody>
+                    </table></div>
+                    <p class="erp-inventory-note" style="margin:14px 0 0;">Para registrar entradas, salidas o editar existencias utiliza Productos o Kardex en el módulo SCM.</p>
+                </div>
+            </section>
+
+            <section id="seccion-erp-ordenes" class="crud-section seccion-oculta" data-roles="admin,ventas,logistica">
+                <div class="erp-head"><div><h2><i class="bi bi-receipt"></i> Órdenes de clientes</h2><p class="erp-subtitle">Listado de ventas registradas en el ERP.</p></div><button class="erp-btn" id="erp-nueva-listado" data-roles="admin,ventas"><i class="bi bi-plus-lg"></i> Nueva orden</button></div>
+                <div class="erp-card"><div class="erp-toolbar"><input class="erp-input" style="max-width:380px;" id="erp-buscar-orden" type="search" placeholder="Buscar folio, cliente o estado..."><span id="erp-count-ordenes" class="erp-subtitle">0 órdenes</span></div>
+                <div class="erp-table-wrap"><table class="erp-table"><thead><tr><th>Folio</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Detalle</th></tr></thead><tbody id="erp-ordenes-body"><tr><td colspan="6" class="erp-empty">Cargando...</td></tr></tbody></table></div></div>
+            </section>
+
+            <section id="seccion-erp-nueva" class="crud-section seccion-oculta" data-roles="admin,ventas">
+                <div class="erp-head"><div><h2>Nueva orden de cliente</h2><p class="erp-subtitle">Selecciona un cliente, agrega productos y confirma.</p></div><button type="button" class="erp-btn secondary" id="erp-cancelar-orden">Cancelar</button></div>
+                <div class="erp-card">
+                    <div class="erp-stepper"><div class="erp-step active" id="erp-indicador-1">1. Cliente</div><div class="erp-step" id="erp-indicador-2">2. Productos</div><div class="erp-step" id="erp-indicador-3">3. Confirmar</div></div>
+                    <div class="erp-step-content" id="erp-paso-1"><h3>Seleccionar cliente (CRM)</h3><div class="erp-toolbar"><input class="erp-input" style="max-width:400px;" id="erp-buscar-cliente" placeholder="Buscar cliente por nombre, empresa o correo..."><button type="button" class="erp-btn secondary" id="erp-abrir-nuevo-cliente">+ Crear cliente en CRM</button></div><label class="erp-label" for="erp-select-cliente">Cliente registrado</label><select class="erp-input" id="erp-select-cliente"><option value="">Selecciona un cliente...</option></select><div id="erp-cliente-seleccionado" class="erp-card" style="margin-top:15px; display:none;"></div><div class="erp-action-row"><button type="button" id="erp-cliente-siguiente" class="erp-btn primary">Siguiente <i class="bi bi-arrow-right"></i></button></div></div>
+                    <div class="erp-step-content" id="erp-paso-2" hidden><h3>Agregar productos (SCM)</h3><div class="erp-toolbar"><input class="erp-input" style="max-width:400px;" id="erp-buscar-producto" placeholder="Buscar producto..."><span class="erp-subtitle">Cantidades disponibles en inventario</span></div><div class="erp-table-wrap"><table class="erp-table"><thead><tr><th>Producto</th><th>Stock</th><th>Precio</th><th>Cantidad</th><th></th></tr></thead><tbody id="erp-productos-body"></tbody></table></div><h3 style="margin-top:20px;">Productos agregados</h3><div class="erp-table-wrap"><table class="erp-table"><thead><tr><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead><tbody id="erp-carrito-body"></tbody></table></div><div class="erp-action-row"><button type="button" id="erp-productos-atras" class="erp-btn secondary">Anterior</button><button type="button" id="erp-productos-siguiente" class="erp-btn primary">Revisar orden</button></div></div>
+                    <div class="erp-step-content" id="erp-paso-3" hidden><h3>Resumen y confirmación</h3><div id="erp-resumen-cliente" style="margin-bottom:12px;"></div><div class="erp-table-wrap"><table class="erp-table"><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr></thead><tbody id="erp-resumen-body"></tbody></table></div><div class="erp-summary"><div><span>Subtotal</span><strong id="erp-resumen-subtotal">$0.00</strong></div><hr><div><strong>Total</strong><span id="erp-resumen-total" class="erp-highlight">$0.00</span></div></div><p class="erp-subtitle">Al confirmar, FastAPI validará el stock y actualizará el inventario y el Kardex en una sola transacción.</p><div class="erp-action-row"><button id="erp-resumen-atras" type="button" class="erp-btn secondary">Anterior</button><button id="erp-confirmar" type="button" class="erp-btn">Confirmar orden</button></div></div>
+                    <div class="erp-process" id="erp-procesando" hidden><div class="erp-spinner"></div><h3>Procesando orden...</h3><p class="erp-subtitle">Validando disponibilidad y registrando orden, stock y movimientos en Firestore.</p></div>
+                </div>
+            </section>
+
+            <section id="seccion-erp-exito" class="crud-section seccion-oculta" data-roles="admin,ventas">
+                <div class="erp-card" style="text-align:center; max-width:650px; margin:auto;"><i class="bi bi-check-circle-fill" style="font-size:4rem; color:#07916f;"></i><h2 style="color:#046347;">¡Orden registrada con éxito!</h2><p class="erp-subtitle">La orden y el Kardex ya quedaron guardados y el inventario fue descontado.</p><div class="erp-card" style="text-align:left; background:#f5f9fd;"><p><strong>Folio:</strong> <span id="erp-exito-folio"></span></p><p><strong>Cliente:</strong> <span id="erp-exito-cliente"></span></p><p><strong>Total:</strong> <span id="erp-exito-total"></span></p><p><strong>Fecha:</strong> <span id="erp-exito-fecha"></span></p></div><div class="erp-action-row" style="justify-content:center;"><button id="erp-exito-ver" class="erp-btn">Ver orden</button><button id="erp-exito-volver" class="erp-btn secondary">Ir a órdenes</button></div></div>
+            </section>
+
+            <section id="seccion-erp-detalle" class="crud-section seccion-oculta" data-roles="admin,ventas,logistica">
+                <div class="erp-head"><div><h2>Detalle de orden <span id="erp-detalle-folio"></span></h2><p class="erp-subtitle" id="erp-detalle-metadatos"></p></div><button id="erp-detalle-volver" class="erp-btn secondary">Volver a órdenes</button></div><div class="erp-card"><div class="erp-table-wrap"><table class="erp-table"><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead><tbody id="erp-detalle-body"></tbody></table></div><div class="erp-summary" style="margin-top:20px;"><div><strong>Total</strong><span id="erp-detalle-total" class="erp-highlight"></span></div></div></div>
+            </section>
+
+            <section id="seccion-erp-reportes" class="crud-section seccion-oculta" data-roles="admin,ventas,logistica">
+                <div class="erp-head"><div><h2><i class="bi bi-bar-chart"></i> Reportes ERP</h2><p class="erp-subtitle">Indicadores de ventas, productos y existencias en tiempo real.</p></div></div>
+                <div class="erp-grid"><div class="erp-card"><p class="erp-kpi-label">Ventas totales</p><p id="erp-reporte-ventas" class="erp-kpi-number">—</p></div><div class="erp-card"><p class="erp-kpi-label">Órdenes procesadas</p><p id="erp-reporte-ordenes" class="erp-kpi-number">—</p></div><div class="erp-card"><p class="erp-kpi-label">Unidades vendidas</p><p id="erp-reporte-unidades" class="erp-kpi-number">—</p></div><div class="erp-card"><p class="erp-kpi-label">Productos con stock disponible</p><p id="erp-reporte-disponibles" class="erp-kpi-number">—</p></div></div>
+                <div class="erp-two"><div class="erp-card"><h3>Ventas por mes</h3><div class="erp-chart"><canvas id="erp-chart-ventas-reporte"></canvas></div></div><div class="erp-card"><h3>Productos más vendidos (unidades)</h3><div class="erp-chart"><canvas id="erp-chart-top-reporte"></canvas></div></div></div>
+                <div class="erp-two"><div class="erp-card"><h3>Inventario disponible</h3><div class="erp-chart"><canvas id="erp-chart-inventario"></canvas></div></div><div class="erp-card"><h3>Integración entre módulos</h3><div class="erp-checklist"><div><i class="bi bi-people" style="color:#155eef;"></i> <strong>CRM:</strong> clientes y relaciones</div><div><i class="bi bi-receipt" style="color:#155eef;"></i> <strong>ERP:</strong> órdenes y reportes</div><div><i class="bi bi-box-seam" style="color:#155eef;"></i> <strong>SCM:</strong> productos, stock, Kardex y abastecimiento</div></div></div></div>
+            </section>
+
+            <section id="seccion-erp-nivel" class="crud-section seccion-oculta" data-roles="admin">
+                <div class="erp-head"><div><h2>Nivel de implementación ERP</h2><p class="erp-subtitle">Estado evaluado con los datos y capacidades disponibles.</p></div></div><div class="erp-card"><h3 id="erp-nivel-titulo">Evaluando integración...</h3><div class="erp-maturity" id="erp-madurez"><span>Básico</span><span>Integrado</span><span>Automatizado</span><span>Optimizado</span></div><div class="erp-checklist" id="erp-checklist"></div><p class="erp-subtitle" style="margin-top:15px;">Automatizado y optimizado requieren procesos adicionales verificados; no se marcan como completos por defecto.</p></div>
+            </section>
+
+            <section id="seccion-erp-roles" class="crud-section seccion-oculta" data-roles="admin">
+                <div class="erp-head"><div><h2>Panel por rol</h2><p class="erp-subtitle">Los accesos se obtienen del campo <code>rol</code> de los usuarios en Firestore, no de un selector del navegador.</p></div></div>
+                <div class="erp-grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr));"><div class="erp-card erp-role" data-rol-card="admin"><h3><i class="bi bi-person-gear"></i> Administrador</h3><ul><li>Dashboard CRM, clientes y staff</li><li>Productos, inventario y proveedores</li><li>Órdenes de compra SCM</li><li>Órdenes de clientes ERP</li><li>Reportes, nivel ERP y roles</li></ul></div><div class="erp-card erp-role" data-rol-card="ventas"><h3><i class="bi bi-person-badge"></i> Ventas</h3><ul><li>Clientes e interacciones CRM</li><li>Consulta de productos SCM</li><li>Crear y consultar órdenes ERP</li><li>Reportes ERP</li></ul></div><div class="erp-card erp-role" data-rol-card="logistica"><h3><i class="bi bi-box-seam"></i> Logística</h3><ul><li>Productos y proveedores SCM</li><li>Inventario, Kardex y órdenes de compra</li><li>Consulta de órdenes de clientes ERP</li><li>Reportes ERP</li></ul></div><div class="erp-card erp-role" data-rol-card="mantenimiento"><h3><i class="bi bi-wallet2"></i> Mantenimiento</h3><ul><li>Consulta de monederos y movimientos</li><li>Ajustes académicos auditados</li><li>Promociones e impuestos</li><li>Sin acceso a CRM, SCM y ERP</li></ul></div></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- MODALES CRM Y SCM -->
+    <div id="modal-cliente" class="modal-crm" style="display: none;">
+        <div class="modal-crm-content"><div class="modal-crm-header"><h3>Registrar Nuevo Cliente</h3><span class="close-crm" onclick="document.getElementById('modal-cliente').style.display='none'">&times;</span></div>
+            <form id="form-nuevo-cliente">
+                <input type="hidden" id="cliente-id"><input type="text" id="cli-nombre" required placeholder="Nombre Completo" style="margin-bottom:15px; width:100%; padding:10px;"><input type="email" id="cli-correo" required placeholder="Correo" style="margin-bottom:15px; width:100%; padding:10px;"><input type="text" id="cli-telefono" required placeholder="Teléfono" style="margin-bottom:15px; width:100%; padding:10px;"><input type="text" id="cli-empresa" placeholder="Empresa (Opcional)" style="margin-bottom:15px; width:100%; padding:10px;">
+                <div class="modal-crm-actions"><button type="submit" class="btn-guardar" style="background-color: #4F231C; width:100%;">Guardar Cliente</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-interaccion" class="modal-crm" style="display: none;">
+        <div class="modal-crm-content"><div class="modal-crm-header"><h3>Registrar Interacción</h3><span class="close-crm" onclick="document.getElementById('modal-interaccion').style.display='none'">&times;</span></div>
+            <form id="form-nueva-interaccion">
+                <select id="int-cliente-id" required style="margin-bottom:15px; width:100%; padding:10px;"></select><select id="int-tipo" required style="margin-bottom:15px; width:100%; padding:10px;"><option value="Llamada">Llamada</option><option value="Correo">Correo</option><option value="Reunión">Reunión</option><option value="WhatsApp">WhatsApp</option></select><textarea id="int-desc" rows="3" required placeholder="Detalles..." style="margin-bottom:15px; width:100%; padding:10px;"></textarea>
+                <div class="modal-crm-actions"><button type="submit" class="btn-guardar" style="background-color: #16a085; width:100%;">Guardar Interacción</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-usuario" class="modal-crm" style="display: none;">
+        <div class="modal-crm-content"><div class="modal-crm-header"><h3>Editar Perfil de Usuario</h3><span class="close-crm" onclick="document.getElementById('modal-usuario').style.display='none'">&times;</span></div>
+            <form id="form-editar-usuario">
+                <input type="hidden" id="usuario-id"><input type="email" id="usuario-correo" readonly disabled style="margin-bottom:15px; width:100%; padding:10px; background:#eee;"><input type="text" id="usuario-nombre" required placeholder="Nombre" style="margin-bottom:15px; width:100%; padding:10px;"><input type="text" id="usuario-telefono" required placeholder="Teléfono" style="margin-bottom:15px; width:100%; padding:10px;"><select id="usuario-rol" required style="margin-bottom:15px; width:100%; padding:10px;"><option value="cliente">Cliente Regular</option><option value="admin">Administrador</option><option value="ventas">Ventas</option><option value="logistica">Logística</option><option value="mantenimiento">Mantenimiento (Etapa 4)</option></select>
+                <div class="modal-crm-actions"><button type="submit" class="btn-guardar" style="background-color: #4F231C; width:100%;">Guardar Cambios</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-proveedor" class="modal-crm" style="display: none;">
+        <div class="modal-crm-content">
+            <div class="modal-crm-header">
+                <h3>Registrar Proveedor</h3>
+                <span class="close-crm" onclick="document.getElementById('modal-proveedor').style.display='none'">&times;</span>
+            </div>
+            <form id="form-nuevo-proveedor">
+                <!-- ESTE ES EL CAMPO QUE FALTABA PARA QUE JS NO FALLE: -->
+                <input type="hidden" id="proveedor-id"> 
+                
+                <input type="text" id="prov-nombre" required placeholder="Empresa" style="margin-bottom:15px; width:100%; padding:10px;">
+                <input type="text" id="prov-contacto" required placeholder="Contacto" style="margin-bottom:15px; width:100%; padding:10px;">
+                <input type="email" id="prov-correo" required placeholder="Correo" style="margin-bottom:15px; width:100%; padding:10px;">
+                <input type="text" id="prov-telefono" required placeholder="Teléfono" style="margin-bottom:15px; width:100%; padding:10px;">
+                <div class="modal-crm-actions">
+                    <button type="submit" class="btn-guardar" style="background-color: #16a085; width:100%;">Guardar Proveedor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-producto" class="modal-crm" style="display: none;">
+        <div class="modal-crm-content"><div class="modal-crm-header"><h3 id="modal-titulo">Ficha de Producto SCM</h3><span class="close-crm" id="cerrar-modal-producto" onclick="document.getElementById('modal-producto').style.display='none'">&times;</span></div>
+            <form id="form-nuevo-producto">
+                <input type="hidden" id="producto-id"><input type="hidden" id="imagen-actual">
+                <input type="text" id="nombre-producto" required placeholder="Nombre Producto" style="margin-bottom:15px; width:100%; padding:10px;">
+                <select id="categoria-producto" required style="margin-bottom:15px; width:100%; padding:10px;"><option value="Panes">🍞 Panes</option><option value="Bebidas">☕ Bebidas</option><option value="Insumos">📦 Insumos</option></select>
+                <select id="proveedor-producto" required style="margin-bottom:15px; width:100%; padding:10px;"></select>
+                <input type="number" id="cantidad-producto" required min="0" placeholder="Stock Actual" style="margin-bottom:15px; width:48%; padding:10px; display:inline-block;"><input type="number" id="minimo-producto" required min="0" placeholder="Stock Mínimo" style="margin-bottom:15px; width:48%; padding:10px; display:inline-block; margin-left:2%;">
+                <input type="number" step="0.01" id="costo-producto" required placeholder="Costo Unitario ($)" style="margin-bottom:15px; width:48%; padding:10px; display:inline-block;"><input type="number" step="0.01" id="precio-producto" required placeholder="Precio Venta ($)" style="margin-bottom:15px; width:48%; padding:10px; display:inline-block; margin-left:2%;">
+                <select id="estrategia-producto" required style="margin-bottom:15px; width:100%; padding:10px;"><option value="PULL">PULL (Surtir bajo demanda)</option><option value="PUSH">PUSH (Surtir automático al mínimo)</option></select>
+                <label style="font-size:0.85rem; color:#555;">Imagen del Producto:</label>
+                <input type="file" id="imagen-archivo" accept="image/*" style="margin-bottom:15px; width:100%; padding:5px;">
+                <div class="modal-crm-actions"><button type="submit" id="btn-guardar-producto" class="btn-guardar" style="background-color: #4F231C; width:100%;">Guardar Producto</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-movimiento" class="modal-crm" style="display: none;">
+        <div class="modal-crm-content"><div class="modal-crm-header"><h3>Registrar Movimiento de Inventario</h3><span class="close-crm" onclick="document.getElementById('modal-movimiento').style.display='none'">&times;</span></div>
+            <form id="form-nuevo-movimiento">
+                <select id="mov-producto" required style="margin-bottom:15px; width:100%; padding:10px;"></select>
+                <div style="margin-bottom:15px;"><input type="radio" id="mov-entrada" name="mov-tipo" value="Entrada" required> <label>Entrada (Sumar)</label> &nbsp;&nbsp; <input type="radio" id="mov-salida" name="mov-tipo" value="Salida"> <label>Salida (Restar)</label></div>
+                <input type="number" id="mov-cantidad" required min="1" placeholder="Cantidad" style="margin-bottom:15px; width:100%; padding:10px;">
+                <input type="text" id="mov-motivo" required placeholder="Motivo / Notas" style="margin-bottom:15px; width:100%; padding:10px;">
+                <div class="modal-crm-actions"><button type="submit" class="btn-guardar" style="background-color: #0d6efd; width:100%;">Guardar Movimiento</button></div>
+            </form>
+        </div>
+    </div>
+
+   <!-- MODAL PEDIDO MANUAL PULL -->
+    <div id="modal-orden" class="modal-crm" style="display: none;">
+        <div class="modal-crm-content">
+            <div class="modal-crm-header">
+                <h3>Generar Pedido Manual (PULL)</h3>
+                <span class="close-crm" onclick="document.getElementById('modal-orden').style.display='none'">&times;</span>
+            </div>
+            <form id="form-nueva-orden">
+                <div class="form-group">
+                    <label style="font-size:0.85rem; color:#555; font-weight:bold;">Producto a reabastecer</label>
+                    <select id="ord-producto" required style="margin-bottom:15px; width:100%; padding:10px; border:1px solid #ddd; border-radius:5px;">
+                        <option value="">Cargando productos...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="font-size:0.85rem; color:#555; font-weight:bold;">Cantidad a pedir</label>
+                    <input type="number" id="ord-cantidad" required min="1" placeholder="Ej. 50" style="margin-bottom:20px; width:100%; padding:10px; border:1px solid #ddd; border-radius:5px;">
+                </div>
+                
+                <div class="modal-crm-actions">
+                    <button type="submit" class="btn-guardar" style="background-color: #0d6efd; width:100%; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer;">Generar Orden de Compra</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+     <!-- CONTENEDOR PARA NOTIFICACIONES FLOTANTES (TOASTS) -->
+    <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px;"></div>
+    <script type="module" src="../js/admin.js?v=3.6"></script>
+</body>   
+</html>
